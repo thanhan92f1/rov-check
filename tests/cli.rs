@@ -240,16 +240,28 @@ fn help_and_version() {
 #[test]
 fn lint_without_announcements() {
     rov()
-        .args(["lint-roas", "--vrps", &fixture("routinator.json"), "--asn", "AS64496"])
+        .args([
+            "lint-roas",
+            "--vrps",
+            &fixture("routinator.json"),
+            "--asn",
+            "AS64496",
+        ])
         .assert()
         .code(1)
         .stdout(predicate::str::contains(
             "warning[maxlength] 198.51.100.0/24-26 AS64496: ",
         ))
-        .stdout(predicate::str::contains("authorises 7 prefixes (/24 to /26)"))
+        .stdout(predicate::str::contains(
+            "authorises 7 prefixes (/24 to /26)",
+        ))
         .stdout(predicate::str::contains("authorises about 2^17 prefixes").not())
-        .stdout(predicate::str::contains("authorises 131071 prefixes (/32 to /48)"))
-        .stdout(predicate::str::contains("info[redundant] 2001:db8:ffff::/48-48 AS64496"))
+        .stdout(predicate::str::contains(
+            "authorises 131071 prefixes (/32 to /48)",
+        ))
+        .stdout(predicate::str::contains(
+            "info[redundant] 2001:db8:ffff::/48-48 AS64496",
+        ))
         .stdout(predicate::str::contains(
             "AS64496: 4 VRPs; 0 errors, 2 warnings, 1 info",
         ));
@@ -258,8 +270,19 @@ fn lint_without_announcements() {
 #[test]
 fn lint_with_announcements_csv() {
     let out = rov()
-        .args(["lint-roas", "--vrps", &fixture("rpki-client.json"), "--asn", "64496"])
-        .args(["--announcements", &fixture("announcements.txt"), "--format", "csv"])
+        .args([
+            "lint-roas",
+            "--vrps",
+            &fixture("rpki-client.json"),
+            "--asn",
+            "64496",
+        ])
+        .args([
+            "--announcements",
+            &fixture("announcements.txt"),
+            "--format",
+            "csv",
+        ])
         .assert()
         .code(1)
         .get_output()
@@ -290,7 +313,13 @@ fn lint_with_announcements_csv() {
 #[test]
 fn lint_json_and_clean_as() {
     let out = rov()
-        .args(["lint-roas", "--vrps", &fixture("routinator.json"), "--asn", "AS64497"])
+        .args([
+            "lint-roas",
+            "--vrps",
+            &fixture("routinator.json"),
+            "--asn",
+            "AS64497",
+        ])
         .args(["--format", "json", "--announcements", "-"])
         .write_stdin("198.51.100.0/24\n")
         .assert()
@@ -333,20 +362,34 @@ fn aspa_upstream_and_downstream() {
         .args(["--verbose"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("authorized(AS64496, AS64498) = provider+"))
+        .stdout(predicate::str::contains(
+            "authorized(AS64496, AS64498) = provider+",
+        ))
         .stdout(predicate::str::contains("N=3 max_up_ramp=3 min_up_ramp=3"));
 }
 
 #[test]
 fn aspa_neighbor_check_and_formats() {
     rov()
-        .args(["aspa", "--vrps", &fixture("rpki-client.json"), "--path", "64498 64496"])
+        .args([
+            "aspa",
+            "--vrps",
+            &fixture("rpki-client.json"),
+            "--path",
+            "64498 64496",
+        ])
         .args(["--neighbor", "AS64511"])
         .assert()
         .code(1)
         .stdout(predicate::str::contains("neighbor"));
     let out = rov()
-        .args(["aspa", "--vrps", &fixture("rpki-client.json"), "--path", "64498 {64496,64497}"])
+        .args([
+            "aspa",
+            "--vrps",
+            &fixture("rpki-client.json"),
+            "--path",
+            "64498 {64496,64497}",
+        ])
         .args(["--format", "json"])
         .assert()
         .code(1)
@@ -357,7 +400,13 @@ fn aspa_neighbor_check_and_formats() {
     assert_eq!(json["state"], "invalid");
     assert!(json["reason"].as_str().unwrap().contains("AS_SET"));
     rov()
-        .args(["aspa", "--vrps", &fixture("routinator.json"), "--path", "64498 nope"])
+        .args([
+            "aspa",
+            "--vrps",
+            &fixture("routinator.json"),
+            "--path",
+            "64498 nope",
+        ])
         .assert()
         .code(2);
 }
@@ -369,7 +418,13 @@ fn aspa_without_aspa_objects_warns() {
     let file = dir.join("roas-only.json");
     std::fs::write(&file, r#"{"roas": []}"#).unwrap();
     rov()
-        .args(["aspa", "--vrps", file.to_str().unwrap(), "--path", "64498 64496"])
+        .args([
+            "aspa",
+            "--vrps",
+            file.to_str().unwrap(),
+            "--path",
+            "64498 64496",
+        ])
         .assert()
         .success()
         .stdout(predicate::str::starts_with("unknown"))

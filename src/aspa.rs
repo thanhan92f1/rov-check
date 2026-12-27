@@ -298,9 +298,18 @@ mod tests {
         let v = verifier();
         assert_eq!(v.len(), 3);
         assert_eq!(v.authorized(Asn(64496), Asn(64497)), HopCheck::ProviderPlus);
-        assert_eq!(v.authorized(Asn(64496), Asn(64499)), HopCheck::NotProviderPlus);
-        assert_eq!(v.authorized(Asn(64497), Asn(64496)), HopCheck::NoAttestation);
-        assert_eq!(v.authorized(Asn(64499), Asn(64498)), HopCheck::NotProviderPlus);
+        assert_eq!(
+            v.authorized(Asn(64496), Asn(64499)),
+            HopCheck::NotProviderPlus
+        );
+        assert_eq!(
+            v.authorized(Asn(64497), Asn(64496)),
+            HopCheck::NoAttestation
+        );
+        assert_eq!(
+            v.authorized(Asn(64499), Asn(64498)),
+            HopCheck::NotProviderPlus
+        );
     }
 
     #[test]

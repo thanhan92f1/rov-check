@@ -439,56 +439,54 @@ fn lint(args: &LintArgs) -> Result<ExitCode, CliError> {
     let validator = Validator::new(set.vrps);
     let report = lint_roas(&validator, args.asn, announcements.as_deref());
 
-    with_stdout(|out| {
-        match args.format {
-            Format::Json => {
-                serde_json::to_writer_pretty(&mut *out, &report)?;
-                writeln!(out)
-            }
-            Format::Csv => {
-                writeln!(out, "severity,code,vrp,prefix,message")?;
-                for f in &report.findings {
-                    let vrp = f.vrp.as_ref().map(ToString::to_string).unwrap_or_default();
-                    let prefix = f.prefix.map(|p| p.to_string()).unwrap_or_default();
-                    writeln!(
-                        out,
-                        "{},{},{},{},{}",
-                        f.severity,
-                        f.code,
-                        vrp,
-                        prefix,
-                        csv_quote(&f.message)
-                    )?;
-                }
-                Ok(())
-            }
-            Format::Text => {
-                for f in &report.findings {
-                    let subject = f
-                        .vrp
-                        .as_ref()
-                        .map(ToString::to_string)
-                        .or_else(|| f.prefix.map(|p| p.to_string()));
-                    match subject {
-                        Some(s) => writeln!(out, "{}[{}] {s}: {}", f.severity, f.code, f.message)?,
-                        None => writeln!(out, "{}[{}]: {}", f.severity, f.code, f.message)?,
-                    }
-                }
-                let count = |s: Severity| report.findings.iter().filter(|f| f.severity == s).count();
-                let announced = report
-                    .announcements
-                    .map(|n| format!(", {n} announcements"))
-                    .unwrap_or_default();
+    with_stdout(|out| match args.format {
+        Format::Json => {
+            serde_json::to_writer_pretty(&mut *out, &report)?;
+            writeln!(out)
+        }
+        Format::Csv => {
+            writeln!(out, "severity,code,vrp,prefix,message")?;
+            for f in &report.findings {
+                let vrp = f.vrp.as_ref().map(ToString::to_string).unwrap_or_default();
+                let prefix = f.prefix.map(|p| p.to_string()).unwrap_or_default();
                 writeln!(
                     out,
-                    "{}: {} VRPs{announced}; {} errors, {} warnings, {} info",
-                    report.asn,
-                    report.vrps,
-                    count(Severity::Error),
-                    count(Severity::Warning),
-                    count(Severity::Info)
-                )
+                    "{},{},{},{},{}",
+                    f.severity,
+                    f.code,
+                    vrp,
+                    prefix,
+                    csv_quote(&f.message)
+                )?;
             }
+            Ok(())
+        }
+        Format::Text => {
+            for f in &report.findings {
+                let subject = f
+                    .vrp
+                    .as_ref()
+                    .map(ToString::to_string)
+                    .or_else(|| f.prefix.map(|p| p.to_string()));
+                match subject {
+                    Some(s) => writeln!(out, "{}[{}] {s}: {}", f.severity, f.code, f.message)?,
+                    None => writeln!(out, "{}[{}]: {}", f.severity, f.code, f.message)?,
+                }
+            }
+            let count = |s: Severity| report.findings.iter().filter(|f| f.severity == s).count();
+            let announced = report
+                .announcements
+                .map(|n| format!(", {n} announcements"))
+                .unwrap_or_default();
+            writeln!(
+                out,
+                "{}: {} VRPs{announced}; {} errors, {} warnings, {} info",
+                report.asn,
+                report.vrps,
+                count(Severity::Error),
+                count(Severity::Warning),
+                count(Severity::Info)
+            )
         }
     })?;
     Ok(if report.max_severity() >= Some(Severity::Warning) {
@@ -511,39 +509,48 @@ fn aspa(args: &AspaArgs) -> Result<ExitCode, CliError> {
     };
     let verdict = verifier.verify(&path, direction, args.neighbor);
 
-    with_stdout(|out| {
-        match args.format {
-            Format::Json => {
-                serde_json::to_writer_pretty(&mut *out, &verdict)?;
-                writeln!(out)
-            }
-            Format::Csv => {
-                writeln!(out, "state,path,reason")?;
-                writeln!(out, "{},{},{}", verdict.state, path, csv_quote(&verdict.reason))
-            }
-            Format::Text => {
-                writeln!(out, "{:<9} {path}: {}", verdict.state.as_str(), verdict.reason)?;
-                if args.verbose {
-                    for hop in &verdict.up_hops {
-                        writeln!(
-                            out,
-                            "          authorized({}, {}) = {}",
-                            hop.customer,
-                            hop.provider,
-                            hop.result.as_str()
-                        )?;
-                    }
-                    if let Some([max_up, min_up, max_down, min_down]) = verdict.ramps {
-                        writeln!(
-                            out,
-                            "          N={} max_up_ramp={max_up} min_up_ramp={min_up} \
-                             max_down_ramp={max_down} min_down_ramp={min_down}",
-                            verdict.path.len()
-                        )?;
-                    }
+    with_stdout(|out| match args.format {
+        Format::Json => {
+            serde_json::to_writer_pretty(&mut *out, &verdict)?;
+            writeln!(out)
+        }
+        Format::Csv => {
+            writeln!(out, "state,path,reason")?;
+            writeln!(
+                out,
+                "{},{},{}",
+                verdict.state,
+                path,
+                csv_quote(&verdict.reason)
+            )
+        }
+        Format::Text => {
+            writeln!(
+                out,
+                "{:<9} {path}: {}",
+                verdict.state.as_str(),
+                verdict.reason
+            )?;
+            if args.verbose {
+                for hop in &verdict.up_hops {
+                    writeln!(
+                        out,
+                        "          authorized({}, {}) = {}",
+                        hop.customer,
+                        hop.provider,
+                        hop.result.as_str()
+                    )?;
                 }
-                Ok(())
+                if let Some([max_up, min_up, max_down, min_down]) = verdict.ramps {
+                    writeln!(
+                        out,
+                        "          N={} max_up_ramp={max_up} min_up_ramp={min_up} \
+                             max_down_ramp={max_down} min_down_ramp={min_down}",
+                        verdict.path.len()
+                    )?;
+                }
             }
+            Ok(())
         }
     })?;
     Ok(if verdict.state == AspaState::Invalid {
