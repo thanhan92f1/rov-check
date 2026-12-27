@@ -29,7 +29,7 @@ Use only documentation resources in tests and examples: ASNs 64496-64511
 
 * Write descriptive commit messages in the imperative mood.
 * Update `CHANGELOG.md` under "Unreleased".
-* CI (fmt, clippy, tests on Linux/macOS/Windows, MSRV, gitleaks) must be green.
+* CI (fmt, clippy, tests on Linux/Windows, MSRV, gitleaks) must be green.
 
 By contributing you agree that your contributions are dual licensed under
 MIT OR Apache-2.0, without any additional terms or conditions.

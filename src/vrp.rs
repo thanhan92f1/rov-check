@@ -105,6 +105,13 @@ impl std::error::Error for LoadError {}
 enum RawAsn {
     Num(u64),
     Str(String),
+    /// Older ASPA layouts list providers as objects, e.g.
+    /// `{"asid": 64497, "afi_limit": "ipv4"}`; the AFI limit is ignored
+    /// because current ASPA profiles have no per-AFI provider sets.
+    Obj {
+        #[serde(alias = "provider", alias = "asn")]
+        asid: Box<RawAsn>,
+    },
 }
 
 impl RawAsn {
@@ -114,6 +121,7 @@ impl RawAsn {
                 .map(Asn)
                 .map_err(|_| format!("AS number {n} is out of range")),
             RawAsn::Str(s) => s.parse().map_err(|e: crate::AsnError| e.to_string()),
+            RawAsn::Obj { asid } => asid.to_asn(),
         }
     }
 }
@@ -309,6 +317,21 @@ mod tests {
         assert_eq!(set.skipped.len(), 8, "{:?}", set.skipped);
         assert!(set.skipped[0].starts_with("roas[0]"));
         assert!(set.aspas.is_empty());
+    }
+
+    #[test]
+    fn provider_objects_from_older_layouts() {
+        let json = br#"{"aspas": [
+            {"customer_asid": 64496, "providers": [
+                {"asid": 64497, "afi_limit": "ipv4"},
+                {"asid": 64498, "afi_limit": "ipv6"},
+                {"provider": "AS64499"}
+            ]}
+        ]}"#;
+        let set = VrpSet::from_json_slice(json).unwrap();
+        assert!(set.skipped.is_empty(), "{:?}", set.skipped);
+        let providers = &set.aspas[0].providers;
+        assert_eq!(providers, &vec![Asn(64497), Asn(64498), Asn(64499)]);
     }
 
     #[test]
