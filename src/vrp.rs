@@ -164,7 +164,9 @@ fn convert_roa(raw: RawRoa) -> Result<Vrp, String> {
         Some(m) => u8::try_from(m).map_err(|_| format!("maxLength {m} is out of range"))?,
     };
     let mut vrp = Vrp::new(prefix, max_length, asn)?;
-    vrp.ta = raw.ta.or_else(|| raw.source.into_iter().find_map(|s| s.tal));
+    vrp.ta = raw
+        .ta
+        .or_else(|| raw.source.into_iter().find_map(|s| s.tal));
     Ok(vrp)
 }
 

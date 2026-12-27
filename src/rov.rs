@@ -213,7 +213,10 @@ mod tests {
         assert_eq!(state(&v, "198.51.100.64/26", 64496), (Valid, None));
         assert_eq!(state(&v, "198.51.100.192/26", 64496), (Valid, None));
         assert_eq!(state(&v, "198.51.100.0/27", 64496), (Invalid, Some(Length)));
-        assert_eq!(state(&v, "198.51.100.255/32", 64496), (Invalid, Some(Length)));
+        assert_eq!(
+            state(&v, "198.51.100.255/32", 64496),
+            (Invalid, Some(Length))
+        );
 
         let host = Validator::new([vrp("192.0.2.0/24", 32, 64496)]);
         assert_eq!(state(&host, "192.0.2.255/32", 64496), (Valid, None));
@@ -229,8 +232,14 @@ mod tests {
         assert_eq!(state(&v, "2001:db8:ffff::/48", 64496), (Valid, None));
         assert_eq!(state(&v, "2001:db8::/49", 64496), (Invalid, Some(Length)));
         assert_eq!(state(&v, "2001:db8:1000::/36", 64498), (Valid, None));
-        assert_eq!(state(&v, "2001:db8:1000::/40", 64498), (Invalid, Some(Length)));
-        assert_eq!(state(&v, "2001:db8:1000::/40", 64511), (Invalid, Some(BadAs)));
+        assert_eq!(
+            state(&v, "2001:db8:1000::/40", 64498),
+            (Invalid, Some(Length))
+        );
+        assert_eq!(
+            state(&v, "2001:db8:1000::/40", 64511),
+            (Invalid, Some(BadAs))
+        );
         assert_eq!(state(&v, "2001:db8:1000::/40", 64496), (Valid, None));
         assert_eq!(state(&v, "2001:db8::1/128", 64496), (Invalid, Some(Length)));
         assert_eq!(state(&v, "2001:db8::/31", 64496), (NotFound, None));

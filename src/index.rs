@@ -160,6 +160,12 @@ mod tests {
         index.insert(p("192.0.2.1/32"), 2);
         assert_eq!(index.covering(&p("2001:db8::1/128")).count(), 1);
         assert_eq!(index.covering(&p("2001:db8::/127")).count(), 0);
-        assert_eq!(index.covering(&p("192.0.2.1/32")).copied().collect::<Vec<_>>(), vec![2]);
+        assert_eq!(
+            index
+                .covering(&p("192.0.2.1/32"))
+                .copied()
+                .collect::<Vec<_>>(),
+            vec![2]
+        );
     }
 }

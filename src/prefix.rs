@@ -59,7 +59,10 @@ impl fmt::Display for PrefixError {
                 write!(f, "prefix length /{len} exceeds the maximum of /{max}")
             }
             PrefixError::HostBitsSet(s) => {
-                write!(f, "invalid prefix {s:?}: bits after the prefix length are set")
+                write!(
+                    f,
+                    "invalid prefix {s:?}: bits after the prefix length are set"
+                )
             }
         }
     }
@@ -126,9 +129,7 @@ impl Prefix {
     /// `true` if `self` covers `other`: same family, `self` is equal to or
     /// less specific than `other`, and the first `self.len()` bits match.
     pub fn covers(&self, other: &Prefix) -> bool {
-        self.afi == other.afi
-            && self.len <= other.len
-            && other.bits & mask(self.len) == self.bits
+        self.afi == other.afi && self.len <= other.len && other.bits & mask(self.len) == self.bits
     }
 
     /// `true` if one of the prefixes covers the other.
@@ -273,6 +274,9 @@ mod tests {
         assert_eq!(p("2001:db8:1234::/48").truncate(32), p("2001:db8::/32"));
         let mut v = vec![p("2001:db8::/32"), p("192.0.2.0/25"), p("192.0.2.0/24")];
         v.sort();
-        assert_eq!(v, vec![p("192.0.2.0/24"), p("192.0.2.0/25"), p("2001:db8::/32")]);
+        assert_eq!(
+            v,
+            vec![p("192.0.2.0/24"), p("192.0.2.0/25"), p("2001:db8::/32")]
+        );
     }
 }
