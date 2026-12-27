@@ -27,7 +27,9 @@ fn single_valid_route_exits_zero() {
         .assert()
         .success()
         .stdout(predicate::str::starts_with("valid"))
-        .stdout(predicate::str::contains("matched by 192.0.2.0/24-24 AS64496"));
+        .stdout(predicate::str::contains(
+            "matched by 192.0.2.0/24-24 AS64496",
+        ));
 }
 
 #[test]
@@ -134,8 +136,12 @@ fn bgpdump_input() {
         .stdout(predicate::str::contains(
             "192.0.2.0/24,AS64496,valid,,192.0.2.0/24-24 AS64496,",
         ))
-        .stdout(predicate::str::contains("198.51.100.0/25,AS64497,invalid,length,"))
-        .stdout(predicate::str::contains("203.0.113.128/25,AS64500,not-found,,,"))
+        .stdout(predicate::str::contains(
+            "198.51.100.0/25,AS64497,invalid,length,",
+        ))
+        .stdout(predicate::str::contains(
+            "203.0.113.128/25,AS64500,not-found,,,",
+        ))
         // AS_SET origin: unknown origin, covered, therefore Invalid.
         .stdout(predicate::str::contains("2001:db8::/32,,invalid,as,,"));
 }
@@ -158,8 +164,12 @@ fn verbose_lists_covering_vrps() {
         .args(["2001:db8:1000::/36", "AS64498", "--verbose"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("covering 2001:db8::/32-48 AS64496"))
-        .stdout(predicate::str::contains("covering 2001:db8:1000::/36-36 AS64498"));
+        .stdout(predicate::str::contains(
+            "covering 2001:db8::/32-48 AS64496",
+        ))
+        .stdout(predicate::str::contains(
+            "covering 2001:db8:1000::/36-36 AS64498",
+        ));
 }
 
 #[test]
@@ -187,7 +197,13 @@ fn usage_and_load_errors_exit_two() {
         .code(2);
     // Both sources.
     rov()
-        .args(["validate", "--vrps", "a.json", "--url", "https://rp.example.net/json"])
+        .args([
+            "validate",
+            "--vrps",
+            "a.json",
+            "--url",
+            "https://rp.example.net/json",
+        ])
         .args(["192.0.2.0/24", "AS64496"])
         .assert()
         .code(2);

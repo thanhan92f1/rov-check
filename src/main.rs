@@ -162,8 +162,8 @@ fn fetch(_url: &str) -> Result<VrpSet, CliError> {
 fn read_entries(input: Option<&Path>, skip_invalid: bool) -> Result<Vec<Entry>, CliError> {
     let reader: Box<dyn BufRead> = match input {
         Some(p) if p.as_os_str() != "-" => {
-            let file = File::open(p)
-                .map_err(|e| CliError(format!("cannot open {}: {e}", p.display())))?;
+            let file =
+                File::open(p).map_err(|e| CliError(format!("cannot open {}: {e}", p.display())))?;
             Box::new(BufReader::new(file))
         }
         _ => {
@@ -271,10 +271,7 @@ fn explain(v: &Validation<'_>) -> String {
                 None => {
                     let shown: Vec<_> = v.covering.iter().take(3).collect();
                     let more = v.covering.len().saturating_sub(shown.len());
-                    let mut s = format!(
-                        "origin not authorised; covered by {}",
-                        join(&shown, ", ")
-                    );
+                    let mut s = format!("origin not authorised; covered by {}", join(&shown, ", "));
                     if more > 0 {
                         s.push_str(&format!(" (+{more} more)"));
                     }

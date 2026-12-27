@@ -75,11 +75,12 @@ impl RouteReader {
     pub fn parse_line(&mut self, raw: &str) -> Result<Option<Entry>, InputError> {
         self.line += 1;
         let line = self.line;
-        self.parse(raw).map_err(|message| InputError { line, message })
+        self.parse(raw)
+            .map_err(|message| InputError { line, message })
     }
 
     fn parse(&mut self, raw: &str) -> Result<Option<Entry>, String> {
-        let indented = raw.starts_with(|c: char| c == ' ' || c == '\t');
+        let indented = raw.starts_with([' ', '\t']);
         let text = raw.trim();
         if text.is_empty() || text.starts_with('#') {
             return Ok(None);
@@ -129,15 +130,14 @@ fn parse_plain(text: &str) -> Result<Option<Entry>, String> {
             .map(|p| Some(Entry::Prefix(p)))
             .map_err(|e| e.to_string()),
         [a, b] => {
-            if let Ok(prefix) = a.parse::<Prefix>() {
-                let asn = b.parse::<Asn>().map_err(|e| e.to_string())?;
-                Ok(Some(Entry::Route(Route::new(prefix, asn))))
-            } else if let Ok(asn) = a.parse::<Asn>() {
-                let prefix = b.parse::<Prefix>().map_err(|e| e.to_string())?;
-                Ok(Some(Entry::Route(Route::new(prefix, asn))))
-            } else {
-                Err(format!("expected \"PREFIX ASN\", got {text:?}"))
-            }
+            let (prefix, asn) = match (a.contains('/'), b.contains('/')) {
+                (true, false) => (a, b),
+                (false, true) => (b, a),
+                _ => return Err(format!("expected \"PREFIX ASN\", got {text:?}")),
+            };
+            let prefix = prefix.parse::<Prefix>().map_err(|e| e.to_string())?;
+            let asn = asn.parse::<Asn>().map_err(|e| e.to_string())?;
+            Ok(Some(Entry::Route(Route::new(prefix, asn))))
         }
         _ => Err(format!("expected \"PREFIX ASN\", got {text:?}")),
     }
@@ -147,7 +147,9 @@ fn parse_bgpdump(text: &str) -> Result<Option<Entry>, String> {
     let fields: Vec<&str> = text.split('|').collect();
     let kind = fields[0];
     if !(kind.starts_with("TABLE_DUMP") || kind.starts_with("BGP4MP")) {
-        return Err(format!("unrecognised pipe-separated line (not bgpdump -m): {text:?}"));
+        return Err(format!(
+            "unrecognised pipe-separated line (not bgpdump -m): {text:?}"
+        ));
     }
     match fields.get(2) {
         Some(&"B") | Some(&"A") => {}
@@ -157,7 +159,9 @@ fn parse_bgpdump(text: &str) -> Result<Option<Entry>, String> {
     if fields.len() < 7 {
         return Err("bgpdump line has fewer than 7 fields".to_string());
     }
-    let prefix: Prefix = fields[5].parse().map_err(|e: crate::PrefixError| e.to_string())?;
+    let prefix: Prefix = fields[5]
+        .parse()
+        .map_err(|e: crate::PrefixError| e.to_string())?;
     let path: AsPath = fields[6].parse()?;
     if path.is_empty() {
         return Err(format!(
