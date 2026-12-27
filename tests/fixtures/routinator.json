@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "generated": 1798375860,
+    "generatedTime": "2026-12-27T12:51:00Z"
+  },
+  "roas": [
+    { "asn": "AS64496", "prefix": "192.0.2.0/24", "maxLength": 24, "ta": "ripe" },
+    { "asn": "AS64496", "prefix": "198.51.100.0/24", "maxLength": 26, "ta": "ripe" },
+    { "asn": "AS64497", "prefix": "198.51.100.0/24", "maxLength": 24, "ta": "arin" },
+    { "asn": "AS0", "prefix": "203.0.113.0/25", "maxLength": 32, "ta": "apnic" },
+    { "asn": "AS64496", "prefix": "2001:db8::/32", "maxLength": 48, "ta": "ripe" },
+    { "asn": "AS64496", "prefix": "2001:db8:ffff::/48", "maxLength": 48, "ta": "ripe" },
+    { "asn": "AS64498", "prefix": "2001:db8:1000::/36", "maxLength": 36, "ta": "ripe" }
+  ],
+  "aspas": [
+    { "customer": "AS64496", "providers": ["AS64497", "AS64498"], "ta": "ripe" },
+    { "customer": "AS64498", "providers": ["AS64499"], "ta": "ripe" },
+    { "customer": "AS64499", "providers": ["AS0"], "ta": "arin" }
+  ]
+}

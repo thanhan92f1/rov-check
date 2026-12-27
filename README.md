@@ -13,7 +13,23 @@ offline:
 3. If the data contains ASPA objects: would an AS path pass ASPA verification
    (draft-ietf-sidrops-aspa-verification)?
 
-> Status: under development. See the CHANGELOG for what is implemented.
+## Usage
+
+```console
+$ rov-check validate --vrps vrps.json 192.0.2.0/24 AS64496
+valid     192.0.2.0/24 AS64496: matched by 192.0.2.0/24-24 AS64496
+
+$ rov-check validate --vrps vrps.json 192.0.2.0/25 AS64496
+invalid   192.0.2.0/25 AS64496: too specific: 192.0.2.0/24-24 AS64496 allows at most /24
+
+$ bgpdump -m rib.mrt | rov-check validate --url https://rp.example.net/json --format csv
+```
+
+`--vrps` takes the JSON written by `routinator vrps --format json` or the
+`json` file of rpki-client; `--url` downloads it (for example from a
+Routinator `/json` endpoint). Batch input lines may be `PREFIX ASN`,
+`bgpdump -m` lines or BIRD `show route` lines. Exit status: 0 no Invalid
+route, 1 at least one Invalid route (see `--fail-on`), 2 errors.
 
 ## Why
 
