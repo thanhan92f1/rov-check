@@ -90,6 +90,16 @@ impl<T> PrefixIndex<T> {
         self.len == 0
     }
 
+    /// All stored values, in no particular order.
+    pub fn values(&self) -> impl Iterator<Item = &T> + '_ {
+        self.v4
+            .by_len
+            .iter()
+            .chain(&self.v6.by_len)
+            .flat_map(|table| table.values())
+            .flatten()
+    }
+
     /// All values stored under prefixes that cover `prefix` (including an
     /// exact match), from the least to the most specific prefix.
     pub fn covering<'a>(&'a self, prefix: &Prefix) -> impl Iterator<Item = &'a T> + 'a {
@@ -135,6 +145,7 @@ mod tests {
         .into_iter()
         .collect();
         assert_eq!(index.len(), 6);
+        assert_eq!(index.values().count(), 6);
         let got: Vec<_> = index.covering(&p("192.0.2.0/26")).copied().collect();
         assert_eq!(got, vec!["default", "a", "a2", "b"]);
         let got: Vec<_> = index.covering(&p("192.0.2.0/24")).copied().collect();

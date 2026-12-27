@@ -22,3 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Input parsing for plain `PREFIX ASN` lines, `bgpdump -m` and BIRD
   `show route` output; AS_SET origins are treated as unknown (RFC 6811).
 - MSRV raised to 1.85 (required by the CLI dependencies).
+- CLI: `rov-check lint-roas --asn ASN [--announcements FILE]` reports loose
+  maxLength and ROAs for unannounced space (RFC 9319), redundant ROAs,
+  overlapping AS0 ROAs (RFC 6483) and announcements that would be Invalid or
+  NotFound. Findings have stable codes; text, JSON and CSV output.
+- CLI: `rov-check aspa --path ... --direction upstream|downstream
+  [--neighbor ASN]` verifies AS paths with the ASPA objects of the VRP JSON,
+  following draft-ietf-sidrops-aspa-verification-34 (hop check, up/down ramps,
+  AS_SET and neighbor checks).

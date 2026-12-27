@@ -125,6 +125,11 @@ impl Validator {
         self.index.len()
     }
 
+    /// All VRPs, in no particular order.
+    pub fn vrps(&self) -> impl Iterator<Item = &Vrp> + '_ {
+        self.index.values()
+    }
+
     /// `true` if there are no VRPs, in which case every route is NotFound.
     pub fn is_empty(&self) -> bool {
         self.index.is_empty()
