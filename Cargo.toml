@@ -2,7 +2,7 @@
 name = "rov-check"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.82"
+rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 description = "Check (prefix, origin AS) pairs against RPKI VRP JSON: RFC 6811 route origin validation, RFC 9319 ROA lint and ASPA path verification"
 repository = "https://github.com/thanhan92f1/rov-check"
@@ -11,9 +11,32 @@ keywords = ["rpki", "bgp", "rov", "aspa", "routing"]
 categories = ["command-line-utilities", "network-programming"]
 exclude = ["/.github"]
 
+[features]
+default = ["cli", "fetch"]
+# The rov-check binary.
+cli = ["dep:clap"]
+# --url support (HTTPS via rustls).
+fetch = ["cli", "dep:reqwest"]
+
 [dependencies]
+clap = { version = "4.5", features = ["derive"], optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"], optional = true }
 serde = { version = "1.0.200", features = ["derive"] }
 serde_json = "1.0.100"
+
+[dev-dependencies]
+assert_cmd = "2.0.16"
+predicates = "3"
+
+[[bin]]
+name = "rov-check"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli"
+path = "tests/cli.rs"
+required-features = ["cli"]
 
 [profile.release]
 lto = true

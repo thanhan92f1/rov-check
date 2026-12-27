@@ -3,6 +3,7 @@
 //! * [`Validator`] implements Route Origin Validation (RFC 6811) over a set of
 //!   Validated ROA Payloads ([`Vrp`]).
 //! * [`VrpSet`] reads the JSON exported by Routinator and rpki-client.
+//! * [`RouteReader`] parses route lists (plain, `bgpdump -m`, BIRD).
 //!
 //! ```
 //! use rov_check::{Asn, Route, RovState, Validator, VrpSet};
@@ -24,12 +25,16 @@
 
 mod asn;
 mod index;
+mod input;
+mod path;
 mod prefix;
 mod rov;
 mod vrp;
 
 pub use asn::{Asn, AsnError};
 pub use index::PrefixIndex;
+pub use input::{parse_entries, Entry, InputError, RouteReader};
+pub use path::{AsPath, PathSegment};
 pub use prefix::{Afi, Prefix, PrefixError};
 pub use rov::{InvalidReason, Route, RovState, Validation, Validator};
 pub use vrp::{Aspa, LoadError, Vrp, VrpSet};

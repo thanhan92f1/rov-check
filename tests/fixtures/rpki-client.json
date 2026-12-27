@@ -1,0 +1,28 @@
+{
+	"metadata": {
+		"buildmachine": "rp.example.net",
+		"buildtime": "2026-12-27T12:54:43Z",
+		"roas": 7,
+		"aspas": 3,
+		"vrps": 7,
+		"vaps": 3
+	},
+	"roas": [
+		{ "asn": 64496, "prefix": "192.0.2.0/24", "maxLength": 24, "ta": "ripe", "expires": 1798899451 },
+		{ "asn": 64496, "prefix": "198.51.100.0/24", "maxLength": 26, "ta": "ripe", "expires": 1798899451 },
+		{ "asn": 64497, "prefix": "198.51.100.0/24", "maxLength": 24, "ta": "arin", "expires": 1798899451 },
+		{ "asn": 0, "prefix": "203.0.113.0/25", "maxLength": 32, "ta": "apnic", "expires": 1798899451 },
+		{ "asn": 64496, "prefix": "2001:db8::/32", "maxLength": 48, "ta": "ripe", "expires": 1798899451 },
+		{ "asn": 64496, "prefix": "2001:db8:ffff::/48", "maxLength": 48, "ta": "ripe", "expires": 1798899451 },
+		{ "asn": 64498, "prefix": "2001:db8:1000::/36", "maxLength": 36, "ta": "ripe", "expires": 1798899451 }
+	],
+	"bgpsec_keys": [
+	],
+	"nonfunc_cas": [
+	],
+	"aspas": [
+		{ "customer_asid": 64496, "expires": 1798470000, "ta": "ripe", "providers": [ 64497, 64498 ] },
+		{ "customer_asid": 64498, "expires": 1798470000, "ta": "ripe", "providers": [ 64499 ] },
+		{ "customer_asid": 64499, "expires": 1798470000, "ta": "arin", "providers": [ 0 ] }
+	]
+}

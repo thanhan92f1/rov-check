@@ -1,0 +1,9 @@
+BIRD 2.15 ready.
+Table master4:
+192.0.2.0/24         unicast [peer1 2026-12-27] * (100) [AS64496i]
+	via 192.0.2.254 on eth0
+                     unicast [peer2 2026-12-27] (100) [AS64511i]
+	via 192.0.2.253 on eth0
+Table master6:
+2001:db8::/48        unicast [peer1 2026-12-27] * (100) [AS64496i]
+	via 2001:db8::fe on eth0
