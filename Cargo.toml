@@ -1,0 +1,21 @@
+[package]
+name = "rov-check"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT OR Apache-2.0"
+description = "Check (prefix, origin AS) pairs against RPKI VRP JSON: RFC 6811 route origin validation, RFC 9319 ROA lint and ASPA path verification"
+repository = "https://github.com/thanhan92f1/rov-check"
+readme = "README.md"
+keywords = ["rpki", "bgp", "rov", "aspa", "routing"]
+categories = ["command-line-utilities", "network-programming"]
+exclude = ["/.github"]
+
+[dependencies]
+serde = { version = "1.0.200", features = ["derive"] }
+serde_json = "1.0.100"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
