@@ -6,7 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use rov_check::{Asn, Entry, Prefix, Route, RouteReader, RovState, Validation, Validator, VrpSet};
+use rov_check::{
+    lint_roas, AsPath, Asn, AspaState, AspaVerifier, Direction, Entry, Prefix, Route, RouteReader,
+    RovState, Severity, Validation, Validator, VrpSet,
+};
 
 /// Exit status for "the check found a problem".
 const EXIT_FAIL: u8 = 1;
@@ -32,6 +35,15 @@ enum Command {
     /// standard input. Input lines may be "PREFIX ASN", `bgpdump -m` lines or
     /// BIRD `show route` lines.
     Validate(ValidateArgs),
+    /// Check the ROAs of one AS against best practice (RFC 9319).
+    ///
+    /// Reports loose maxLength, ROAs for unannounced space, redundant ROAs,
+    /// overlapping AS0 ROAs and, given --announcements, announcements that
+    /// would be Invalid or NotFound.
+    LintRoas(LintArgs),
+    /// Verify an AS path with the ASPA objects in the VRP JSON
+    /// (draft-ietf-sidrops-aspa-verification-34).
+    Aspa(AspaArgs),
 }
 
 #[derive(Args)]
@@ -101,6 +113,8 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
         Command::Validate(args) => validate(&args),
+        Command::LintRoas(args) => lint(&args),
+        Command::Aspa(args) => aspa(&args),
     };
     match result {
         Ok(code) => code,
@@ -336,4 +350,205 @@ fn write_csv(out: &mut impl Write, results: &[Validation<'_>]) -> io::Result<()>
         )?;
     }
     Ok(())
+}
+
+#[derive(Args)]
+struct LintArgs {
+    #[command(flatten)]
+    source: Source,
+    /// The AS whose ROAs are checked, e.g. AS64496.
+    #[arg(long)]
+    asn: Asn,
+    /// Prefixes the AS announces: bare prefixes or any `validate` input
+    /// format ("-" for stdin). Routes with another origin are ignored.
+    #[arg(short, long, value_name = "FILE")]
+    announcements: Option<PathBuf>,
+    /// Output format.
+    #[arg(short, long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+    /// Skip unparsable announcement lines (with a warning).
+    #[arg(long)]
+    skip_invalid: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum DirectionArg {
+    /// Route received from a customer, lateral peer or route server.
+    Upstream,
+    /// Route received from a provider.
+    Downstream,
+}
+
+#[derive(Args)]
+struct AspaArgs {
+    #[command(flatten)]
+    source: Source,
+    /// AS path as printed by routers: neighbor first, origin last,
+    /// e.g. "64498 64496"; AS_SETs as {64510,64511}.
+    #[arg(long)]
+    path: String,
+    /// Relationship to the neighbor the route was received from.
+    #[arg(short, long, value_enum, default_value_t = DirectionArg::Upstream)]
+    direction: DirectionArg,
+    /// AS of the BGP neighbor; enables the check that the most recently
+    /// added AS is the neighbor's (omit for transparent route servers).
+    #[arg(long)]
+    neighbor: Option<Asn>,
+    /// Output format.
+    #[arg(short, long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+    /// Show every hop check and the ramp lengths.
+    #[arg(short, long)]
+    verbose: bool,
+}
+
+fn csv_quote(s: &str) -> String {
+    if s.contains([',', '"', '\n']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+/// Runs `f` on a buffered stdout; a closed pipe is not an error.
+fn with_stdout(f: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> Result<(), CliError> {
+    let stdout = io::stdout();
+    let mut out = io::BufWriter::new(stdout.lock());
+    match f(&mut out).and_then(|()| out.flush()) {
+        Err(e) if e.kind() != io::ErrorKind::BrokenPipe => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+fn lint(args: &LintArgs) -> Result<ExitCode, CliError> {
+    let announcements = match &args.announcements {
+        Some(path) => {
+            let mut prefixes = Vec::new();
+            for entry in read_entries(Some(path), args.skip_invalid)? {
+                match entry {
+                    Entry::Prefix(p) => prefixes.push(p),
+                    Entry::Route(r) if r.origin == Some(args.asn) => prefixes.push(r.prefix),
+                    Entry::Route(_) => {}
+                }
+            }
+            Some(prefixes)
+        }
+        None => None,
+    };
+    let set = load_vrps(&args.source)?;
+    let validator = Validator::new(set.vrps);
+    let report = lint_roas(&validator, args.asn, announcements.as_deref());
+
+    with_stdout(|out| {
+        match args.format {
+            Format::Json => {
+                serde_json::to_writer_pretty(&mut *out, &report)?;
+                writeln!(out)
+            }
+            Format::Csv => {
+                writeln!(out, "severity,code,vrp,prefix,message")?;
+                for f in &report.findings {
+                    let vrp = f.vrp.as_ref().map(ToString::to_string).unwrap_or_default();
+                    let prefix = f.prefix.map(|p| p.to_string()).unwrap_or_default();
+                    writeln!(
+                        out,
+                        "{},{},{},{},{}",
+                        f.severity,
+                        f.code,
+                        vrp,
+                        prefix,
+                        csv_quote(&f.message)
+                    )?;
+                }
+                Ok(())
+            }
+            Format::Text => {
+                for f in &report.findings {
+                    let subject = f
+                        .vrp
+                        .as_ref()
+                        .map(ToString::to_string)
+                        .or_else(|| f.prefix.map(|p| p.to_string()));
+                    match subject {
+                        Some(s) => writeln!(out, "{}[{}] {s}: {}", f.severity, f.code, f.message)?,
+                        None => writeln!(out, "{}[{}]: {}", f.severity, f.code, f.message)?,
+                    }
+                }
+                let count = |s: Severity| report.findings.iter().filter(|f| f.severity == s).count();
+                let announced = report
+                    .announcements
+                    .map(|n| format!(", {n} announcements"))
+                    .unwrap_or_default();
+                writeln!(
+                    out,
+                    "{}: {} VRPs{announced}; {} errors, {} warnings, {} info",
+                    report.asn,
+                    report.vrps,
+                    count(Severity::Error),
+                    count(Severity::Warning),
+                    count(Severity::Info)
+                )
+            }
+        }
+    })?;
+    Ok(if report.max_severity() >= Some(Severity::Warning) {
+        ExitCode::from(EXIT_FAIL)
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+fn aspa(args: &AspaArgs) -> Result<ExitCode, CliError> {
+    let path: AsPath = args.path.parse().map_err(CliError)?;
+    let set = load_vrps(&args.source)?;
+    if set.aspas.is_empty() {
+        eprintln!("rov-check: warning: the VRP data contains no ASPA objects");
+    }
+    let verifier = AspaVerifier::new(&set.aspas);
+    let direction = match args.direction {
+        DirectionArg::Upstream => Direction::Upstream,
+        DirectionArg::Downstream => Direction::Downstream,
+    };
+    let verdict = verifier.verify(&path, direction, args.neighbor);
+
+    with_stdout(|out| {
+        match args.format {
+            Format::Json => {
+                serde_json::to_writer_pretty(&mut *out, &verdict)?;
+                writeln!(out)
+            }
+            Format::Csv => {
+                writeln!(out, "state,path,reason")?;
+                writeln!(out, "{},{},{}", verdict.state, path, csv_quote(&verdict.reason))
+            }
+            Format::Text => {
+                writeln!(out, "{:<9} {path}: {}", verdict.state.as_str(), verdict.reason)?;
+                if args.verbose {
+                    for hop in &verdict.up_hops {
+                        writeln!(
+                            out,
+                            "          authorized({}, {}) = {}",
+                            hop.customer,
+                            hop.provider,
+                            hop.result.as_str()
+                        )?;
+                    }
+                    if let Some([max_up, min_up, max_down, min_down]) = verdict.ramps {
+                        writeln!(
+                            out,
+                            "          N={} max_up_ramp={max_up} min_up_ramp={min_up} \
+                             max_down_ramp={max_down} min_down_ramp={min_down}",
+                            verdict.path.len()
+                        )?;
+                    }
+                }
+                Ok(())
+            }
+        }
+    })?;
+    Ok(if verdict.state == AspaState::Invalid {
+        ExitCode::from(EXIT_FAIL)
+    } else {
+        ExitCode::SUCCESS
+    })
 }
